@@ -30,11 +30,11 @@ In the user's words: "in general, do the right thing, do the best thing, don't l
 
 ## The whole solution, and nothing for imaginary cases
 
-- **Fix the cause,** even if a workaround would be much smaller.
-- **Fail loudly, but don't add recovery code that nobody needs.** An assert or an error that states an invariant is welcome. Add a watchdog, a fallback, a second retry path or a preflight check only against a failure that has happened or clearly will, or against one that would lose data or money, open a security hole, or give a wrong result that nobody would notice.
+- **Prefer the real fix to a workaround,** even if the real fix is much bigger.
+- **Fail loudly, but don't add recovery code that nobody needs.** An assert or an error that states an invariant is welcome. Add a watchdog, a fallback, a second retry path or a preflight check only against a failure that has happened or clearly will, or against a realistic one that would lose data or money, open a security hole, or give a wrong result that nobody would notice.
 - **Let data decide.** Prefer a measurement, a count of the existing rows or a prototype to an argument.
 
 ## Readable by humans and agents
 
-- **Prefer the version that is easier to read from top to bottom,** with names that say what things are.
+- **Humans must be able to understand the code** by reading it from top to bottom, with names that say what things are.
 - **An agent with a context window of 400K tokens must be able to work on the code.** Think of a typical later change, and count what must be read to make it safely. Split the code where the interface between the parts is small, not to reach a number of lines.
