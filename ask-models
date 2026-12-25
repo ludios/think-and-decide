@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Model-output: Claude Opus 5.6
+#
+# Usage: ask-models BRIEF.md [MODEL]...
+#
+# Sends the question in the file BRIEF.md, together with principles.md, to each
+# MODEL at once: fable, opus, neon, astra or gpt-6-pro (default: all of them).
+# Run it in the directory that the question is about: every model except
+# gpt-6-pro can read files there, but can't change them. If AGENTS.md there has
+# a clank-right header, asks only the models of the header's `providers`.
+#
+# Saves the answer of each MODEL as BRIEF.MODEL.md, and its log as
+# BRIEF.MODEL.log. Skips a MODEL that already has an answer, so to retry the
+# models that failed, run the same command again. To ask something else, write
+# another file. Exits with status 1 if any MODEL failed, and with status 2 if it
+# asked nothing because something is wrong with the arguments or the setup.
+
+set -euo pipefail
+
+all_models=(fable opus neon astra gpt-6-pro)
+declare -A provider_of=([fable]=anthropic [opus]=anthropic [neon]=google [astra]=openai [gpt-6-pro]=openai)
+
+# Prints $1 to stderr, then exits with status 2.
+die() {
+	echo "ask-models: $1" >&2
+	exit 2
+}
+
+# Prints the whole prompt for model $1 about the brief in file $2. $3 is the
+# directory of principles.md.
+print_prompt() {
+	cat "$2"
+	echo
+	cat "$3/principles.md"
+	cat <<'END'
+
+# How to answer
+
+Which design would you choose? Think for yourself: the options above may all be wrong, and the best design may be one that they leave out.
+
+1. Start with the design that you would choose if this were written from scratch today, with no existing code or callers.
+2. Say what could be deleted, and which concepts, states or edge cases your design removes.
+3. Recommend one design, and make it concrete: show the types, the DDL, the signatures or the command line.
+4. Give the strongest argument against your recommendation, and say what would change your mind.
+5. Say which of your claims you checked, and which you assume.
+END
+	echo
+	if [[ $1 == gpt-6-pro ]]; then
+		echo "You can't see the repository. If something that you need is missing above, say what it is, and answer under an assumption that you state."
+	else
+		echo "The repository is in the current directory. Read whatever you need, but don't change anything. This is only a question, so skip what AGENTS.md says about the hostname, notes, commits and reviews, and don't ask other models."
+	fi
+	if [[ $1 == neon ]]; then
+		echo "Your shell commands run in a sandbox that can't access the network. Never ask to edit a file or to run a command outside that sandbox: nobody is there to approve it, so your answer would end at that point, unfinished."
+	fi
+}
+
+# Asks a Claude model. Reads the prompt from stdin and prints the answer. $1 is
+# the model's ID. The model gets no tool that can change anything.
+ask_claude() {
+	claude -p --model "$1" --effort xhigh --tools "Read,Grep,Glob,WebSearch,WebFetch" \
+		--permission-mode bypassPermissions --strict-mcp-config --disable-slash-commands
+}
+
+# Asks Neon. Reads the prompt from stdin and prints the answer. Neon is at the
+# effort "high" because "xhigh" uses up the quota too quickly. The settings are
+# those of review-commits in clank-right, which explains them. If agy denies the
+# model something, it ends the answer early but still exits with status 0, so
+# jq checks what agy reports.
+ask_neon() {
+	local settings
+	settings=$(jq -cn --arg home "$HOME" '{agentMode: "", toolPermission: "proceed-in-sandbox", enableTerminalSandbox: true,
+		permissions: {allow: ["read_file(/nix)", "read_file(/run/current-system)", "read_file(\($home))"]}}')
+	AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy --no-server --model gemini-4-neon-high --settings "$settings" --output-format json |
+		jq -er 'if .status == "SUCCESS" and (.denied_actions // []) == [] and (.response // "") != "" then .response
+			else "agy ended the answer early: \(.)\n" | halt_error(1) end'
+}
+
+# Asks Astra. Reads the prompt from stdin and prints the answer. The effort
+# "ultra" is what chatgpt.com calls "Pro".
+ask_astra() {
+	codex exec --skip-git-repo-check -s read-only -c model=gpt-6.3-astra -c model_reasoning_effort=ultra -
+}
+
+# Asks GPT 6 Pro on chatgpt.com. Reads the prompt from stdin and prints the
+# answer. $1 is the log of the previous attempt, if there was one. If that
+# attempt sent the message, waits for the reply instead of sending it again.
+ask_gpt_6_pro() {
+	local conversation=
+	if [[ -e $1 ]]; then
+		conversation=$(sed -n 's/^conversation //p' "$1" | tail -n 1)
+	fi
+	if [[ -n $conversation ]]; then
+		echo "conversation $conversation" >&2
+		noapi chatgpt conversation reply --wait 5400 "$conversation"
+	else
+		noapi chatgpt ask --model gpt-6-pro --wait 5400
+	fi | jq -er 'if .answer == null then "no answer\n" | halt_error(1)
+		elif .model == "gpt-6-pro" then .answer
+		else "(chatgpt.com answered with \(.model), not gpt-6-pro.)\n\n\(.answer)" end'
+}
+
+# Asks model $1 the prompt in file $2. Saves the answer as $3.md, and stderr as
+# $3.log. Leaves no $3.md if the model fails.
+ask() {
+	local status=0
+	if [[ -e $3.log ]]; then
+		mv "$3.log" "$3.log.old"
+	fi
+	case $1 in
+		fable)     ask_claude claude-fable-5-2 ;;
+		opus)      ask_claude claude-opus-5-6 ;;
+		neon)      ask_neon ;;
+		astra)     ask_astra ;;
+		gpt-6-pro) ask_gpt_6_pro "$3.log.old" ;;
+	esac < "$2" > "$3.partial" 2> "$3.log" || status=$?
+	if (( status == 0 )) && [[ -s $3.partial ]]; then
+		mv "$3.partial" "$3.md"
+		echo "$1 answered: $3.md"
+	else
+		echo "$1 FAILED (exit status $status); see $3.log and $3.partial"
+		return 1
+	fi
+}
+
+main() {
+	if (( $# == 0 )); then
+		die "usage: ask-models BRIEF.md [MODEL]..."
+	fi
+	local brief=$1 model
+	shift
+	if [[ $brief != *.md || ! -s $brief ]]; then
+		die "BRIEF.md must be a file that isn't empty and whose name ends in .md: $brief"
+	fi
+	local -a models=("$@")
+	if (( $# == 0 )); then
+		models=("${all_models[@]}")
+	fi
+	local base=${brief%.md}
+	for model in "${models[@]}"; do
+		if [[ -z ${provider_of[$model]-} ]]; then
+			die "no model $model; the models are: ${all_models[*]}"
+		fi
+		if [[ $brief -nt $base.$model.md && -e $base.$model.md ]]; then
+			die "$brief has changed since $model answered it; write the new question to another file"
+		fi
+	done
+
+	local here providers="anthropic openai google"
+	here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+	if [[ $(sed -n 1p AGENTS.md 2> /dev/null) == "<!-- clank-right" ]]; then
+		providers=$(clank-right providers . | tr '\n' ' ') || die "can't tell which providers may see this repository"
+	fi
+
+	local pid failed=0
+	local -a pids=()
+	for model in "${models[@]}"; do
+		if [[ " $providers " != *" ${provider_of[$model]} "* ]]; then
+			echo "$model skipped: AGENTS.md leaves out ${provider_of[$model]}"
+		elif [[ -e $base.$model.md ]]; then
+			echo "$model answered earlier: $base.$model.md"
+		else
+			print_prompt "$model" "$brief" "$here" > "$base.$model.prompt"
+			ask "$model" "$base.$model.prompt" "$base.$model" &
+			pids+=($!)
+		fi
+	done
+	for pid in "${pids[@]}"; do
+		wait "$pid" || failed=1
+	done
+	return $failed
+}
+
+main "$@"
