@@ -5,10 +5,10 @@
 #
 # Sends the question in the file BRIEF.md, together with principles.md, to each
 # MODEL at once: fable, opus, neon, astra or gpt-6-pro (default: all of them).
-# Run it in the repository that the question is about: every model except
-# gpt-6-pro can read files there, but can't change them. If the repository's
-# AGENTS.md has a clank-right header, asks only the models of the header's
-# `providers`.
+# Run it anywhere in the repository that the question is about: every model
+# except gpt-6-pro starts in the repository's top directory, and can read files
+# there, but can't change them. If AGENTS.md there has a clank-right header, asks
+# only the models of the header's `providers`.
 #
 # Saves each MODEL's answer as BRIEF.MODEL.md, and its log as BRIEF.MODEL.log.
 # Skips a MODEL that already has an answer, so to retry the models that failed,
@@ -128,11 +128,12 @@ main() {
 	if (( $# == 0 )); then
 		die "usage: ask-models BRIEF.md [MODEL]..."
 	fi
-	local brief=$1 model
-	shift
-	if [[ $brief != *.md || ! -s $brief ]]; then
-		die "BRIEF.md must be a file that isn't empty and whose name ends in .md: $brief"
+	if [[ $1 != *.md || ! -f $1 || ! -s $1 ]]; then
+		die "BRIEF.md must be a file that isn't empty and whose name ends in .md: $1"
 	fi
+	local brief model
+	brief=$(realpath -s -- "$1")
+	shift
 	local -a models=("$@")
 	if (( $# == 0 )); then
 		models=("${all_models[@]}")
@@ -145,9 +146,11 @@ main() {
 
 	local here top providers="anthropic openai google"
 	here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
-	top=$(git rev-parse --show-toplevel 2> /dev/null) || top=.
-	if [[ $(sed -n 1p "$top/AGENTS.md" 2> /dev/null) == "<!-- clank-right" ]]; then
-		providers=$(clank-right providers "$top" | tr '\n' ' ') || die "can't tell which providers may see this repository"
+	if top=$(git rev-parse --show-toplevel 2> /dev/null); then
+		cd "$top"
+	fi
+	if [[ $(sed -n 1p AGENTS.md 2> /dev/null) == "<!-- clank-right" ]]; then
+		providers=$(clank-right providers . | tr '\n' ' ') || die "can't tell which providers may see this repository"
 	fi
 
 	local -a allowed=()
