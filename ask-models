@@ -57,7 +57,7 @@ END
 }
 
 # Asks a Claude model. Reads the prompt from stdin and prints the answer. $1 is
-# the model's ID. The model gets no tool that can change anything.
+# the model's ID. The only tools that the model gets are for reading.
 ask_claude() {
 	claude -p --model "$1" --effort xhigh --tools "Read,Grep,Glob,WebSearch,WebFetch" \
 		--permission-mode bypassPermissions --strict-mcp-config --disable-slash-commands
@@ -102,7 +102,7 @@ ask_gpt_6_pro() {
 }
 
 # Asks model $1 the prompt $2. Saves stderr as $3.log and, only if the model
-# succeeds, the answer as $3.md.
+# succeeds and its answer isn't blank, the answer as $3.md.
 ask() {
 	local status=0
 	if [[ -e $3.log ]]; then
@@ -115,7 +115,7 @@ ask() {
 		astra)     ask_astra ;;
 		gpt-6-pro) ask_gpt_6_pro "$3.log.old" ;;
 	esac <<< "$2" > "$3.partial" 2> "$3.log" || status=$?
-	if (( status == 0 )) && [[ -s $3.partial ]]; then
+	if (( status == 0 )) && grep -q '[^[:space:]]' "$3.partial"; then
 		mv "$3.partial" "$3.md"
 		echo "$1 answered: $3.md"
 	else
