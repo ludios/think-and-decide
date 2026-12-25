@@ -4,7 +4,7 @@
 
 These principles come from the user's instructions, and from how the user answered earlier design questions. Correct results and correct stored data come before all of them. Where two principles conflict in a choice that other code or stored data will depend on, the trade-off is for the user to decide.
 
-In the user's words: "in general, do the right thing, do the best thing, don't let the code lose coherence." So a large change that removes a problem is welcome. A small change that adds a concept usually isn't.
+In the user's words: "in general, do the right thing, do the best thing, don't let the code lose coherence." So a large change that removes a problem is welcome. A small change that a concept should be scrutinized: better with than without?
 
 ## Everything can change
 
