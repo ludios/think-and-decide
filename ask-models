@@ -10,13 +10,12 @@
 # AGENTS.md has a clank-right header, asks only the models of the header's
 # `providers`.
 #
-# Saves what it sends to each MODEL as BRIEF.MODEL.prompt, the answer as
-# BRIEF.MODEL.md, and the log as BRIEF.MODEL.log. Skips a MODEL that already has
-# an answer, so to retry the models that failed, run the same command again.
-# Refuses to send a MODEL another prompt under the same name: to ask something
-# else, write another file. Exits with status 1 if any MODEL failed, and with
-# status 2 if it asked nothing because something is wrong with the arguments or
-# the setup.
+# Saves each MODEL's answer as BRIEF.MODEL.md, and its log as BRIEF.MODEL.log.
+# Skips a MODEL that already has an answer, so to retry the models that failed,
+# run the same command again. Keeps a copy of the brief as BRIEF.asked, and
+# refuses to run if BRIEF.md has changed since: to ask something else, write
+# another file. Exits with status 1 if any MODEL failed, and with status 2 if it
+# asked nothing because something is wrong with the arguments or the setup.
 
 set -euo pipefail
 
@@ -29,12 +28,10 @@ die() {
 	exit 2
 }
 
-# Prints the whole prompt for model $1 about the brief in file $2. $3 is the
-# directory of principles.md.
+# Prints the whole prompt for model $1. $2 is the text of the brief, and $3 is
+# the text of principles.md.
 print_prompt() {
-	cat "$2"
-	echo
-	cat "$3/principles.md"
+	printf '%s\n\n%s\n' "$2" "$3"
 	cat <<'END'
 
 # How to answer
@@ -104,8 +101,8 @@ ask_gpt_6_pro() {
 		else "(chatgpt.com answered with \(.model), not gpt-6-pro.)\n\n\(.answer)" end'
 }
 
-# Asks model $1 the prompt in file $2. Saves the answer as $3.md, and stderr as
-# $3.log. Leaves no $3.md if the model fails.
+# Asks model $1 the prompt $2. Saves stderr as $3.log and, only if the model
+# succeeds, the answer as $3.md.
 ask() {
 	local status=0
 	if [[ -e $3.log ]]; then
@@ -117,7 +114,7 @@ ask() {
 		neon)      ask_neon ;;
 		astra)     ask_astra ;;
 		gpt-6-pro) ask_gpt_6_pro "$3.log.old" ;;
-	esac < "$2" > "$3.partial" 2> "$3.log" || status=$?
+	esac <<< "$2" > "$3.partial" 2> "$3.log" || status=$?
 	if (( status == 0 )) && [[ -s $3.partial ]]; then
 		mv "$3.partial" "$3.md"
 		echo "$1 answered: $3.md"
@@ -153,31 +150,34 @@ main() {
 		providers=$(clank-right providers "$top" | tr '\n' ' ') || die "can't tell which providers may see this repository"
 	fi
 
-	# Write or compare every prompt before asking any model, so that a refusal
-	# means that no model was asked
-	local base=${brief%.md} pid failed=0
-	local -a allowed=() pids=()
+	local -a allowed=()
 	for model in "${models[@]}"; do
 		if [[ " $providers " != *" ${provider_of[$model]} "* ]]; then
 			echo "$model skipped: AGENTS.md leaves out ${provider_of[$model]}"
 			continue
 		fi
 		allowed+=("$model")
-		if [[ ! -e $base.$model.prompt ]]; then
-			print_prompt "$model" "$brief" "$here" > "$base.$model.prompt"
-		elif ! print_prompt "$model" "$brief" "$here" | cmp -s - "$base.$model.prompt"; then
-			die "$brief (or principles.md) has changed since $model was asked; write the new question to another file"
-		fi
 	done
 	if (( ${#allowed[@]} == 0 )); then
 		die "AGENTS.md leaves out the providers of every model: ${models[*]}"
 	fi
 
+	# Every answer beside the brief must be an answer to the same brief
+	local base=${brief%.md} question principles
+	if [[ ! -e $base.asked ]]; then
+		cp "$brief" "$base.asked" || die "can't save a copy of the brief"
+	fi
+	cmp -s "$brief" "$base.asked" || die "$brief differs from $base.asked, which is the brief that was asked before; write the new question to another file"
+	question=$(< "$base.asked") || die "can't read $base.asked"
+	principles=$(< "$here/principles.md") || die "can't read principles.md"
+
+	local pid failed=0
+	local -a pids=()
 	for model in "${allowed[@]}"; do
 		if [[ -e $base.$model.md ]]; then
 			echo "$model answered earlier: $base.$model.md"
 		else
-			ask "$model" "$base.$model.prompt" "$base.$model" &
+			ask "$model" "$(print_prompt "$model" "$question" "$principles")" "$base.$model" &
 			pids+=($!)
 		fi
 	done
