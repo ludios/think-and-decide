@@ -49,7 +49,7 @@ END
 	if [[ $1 == gpt-6-pro ]]; then
 		echo "You can't see the repository. If something that you need is missing above, say what it is, and answer under an assumption that you state."
 	else
-		echo "The repository is in the current directory. Read whatever you need, but don't change anything, there or elsewhere. This is only a question, so skip what AGENTS.md says about the hostname, notes, the think-and-decide skill, commits and reviews, and don't ask other models."
+		echo "The repository is in the current directory. Read whatever you need, but don't change anything, there or elsewhere. This is only a question, so skip what AGENTS.md says about the hostname, writing notes, commits and reviews; but do read whatever is relevant in ai-notes/. Don't use the think-and-decide skill, don't ask other models, and don't ask the user: nobody is there to reply. If something is unclear, state an assumption and answer under it."
 	fi
 	if [[ $1 == neon ]]; then
 		echo "Your shell commands run in a sandbox that can't access the network. Never ask to edit a file or to run a command outside that sandbox: nobody is there to approve it, so your answer would end at that point, unfinished."
