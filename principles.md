@@ -4,7 +4,7 @@
 
 These principles come from the user's instructions, and from how the user answered earlier design questions. Correct results and correct stored data come before all of them. Where two principles conflict in a choice that other code or stored data will depend on, the trade-off is for the user to decide.
 
-In short: a large change that removes a problem is welcome. A small change that adds a concept usually isn't.
+In the user's words: "in general, do the right thing, do the best thing, don't let the code lose coherence." So a large change that removes a problem is welcome. A small change that adds a concept usually isn't.
 
 ## Everything can change
 
@@ -21,6 +21,7 @@ In short: a large change that removes a problem is welcome. A small change that 
 - **Consider deletion.** Ask whether the feature, option, column, cache or fallback that raises the question should exist at all.
 - **Store each fact once,** on the thing that it describes, and derive the rest.
 - **Prefer one rule for every case** to a table of special cases, unless the cases really differ.
+- **Keep the code coherent, so that it doesn't become giant slop.** Code becomes slop through many changes that each look reasonable alone, when nobody fits them into the whole. So judge the whole program as it will be after the change, not only the part that changes. The same thing should have the same name, the same shape and the same handling everywhere, so that someone who has read one part can predict how the others work. If your design is better than the pattern that the code follows now, convert every place that follows the old pattern, instead of leaving two ways to do the same thing.
 - **Look for a missing abstraction.** If the same values travel together, the same condition is tested in several places, or a set of flags is really a state machine, then a struct, an enum, a table or a layer may make the question disappear. Look for the opposite too: a layer that only passes calls through can go.
 
 ## Explicit, not guessed
