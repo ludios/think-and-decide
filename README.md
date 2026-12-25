@@ -8,7 +8,7 @@ A Claude Code skill for agents that are about to ask the user a design question.
 - `principles.md` is what the user counts as a good design. The five models get it too.
 - `ask-models` sends one brief to Fable, Opus, Neon, Astra and GPT 6 Pro at once, and saves their answers beside the brief.
 
-`ask-models` needs `claude`, `codex`, `agy` and `noapi`, each logged in, and `jq`. In a repository whose AGENTS.md is managed by clank-right, it also needs `clank-right`, and asks only the models of the `providers` that AGENTS.md allows.
+`ask-models` needs `claude`, `codex`, `agy` and `noapi`, each logged in, and `jq`. SKILL.md tells agents to run it through `rejoin`, which comes with clank-right. In a repository whose AGENTS.md is managed by clank-right, it also needs `clank-right`, and asks only the models of the `providers` that AGENTS.md allows.
 
 To install the skill, run this in this directory:
 

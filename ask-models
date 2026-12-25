@@ -5,15 +5,18 @@
 #
 # Sends the question in the file BRIEF.md, together with principles.md, to each
 # MODEL at once: fable, opus, neon, astra or gpt-6-pro (default: all of them).
-# Run it in the directory that the question is about: every model except
-# gpt-6-pro can read files there, but can't change them. If AGENTS.md there has
-# a clank-right header, asks only the models of the header's `providers`.
+# Run it in the repository that the question is about: every model except
+# gpt-6-pro can read files there, but can't change them. If the repository's
+# AGENTS.md has a clank-right header, asks only the models of the header's
+# `providers`.
 #
-# Saves the answer of each MODEL as BRIEF.MODEL.md, and its log as
-# BRIEF.MODEL.log. Skips a MODEL that already has an answer, so to retry the
-# models that failed, run the same command again. To ask something else, write
-# another file. Exits with status 1 if any MODEL failed, and with status 2 if it
-# asked nothing because something is wrong with the arguments or the setup.
+# Saves what it sends to each MODEL as BRIEF.MODEL.prompt, the answer as
+# BRIEF.MODEL.md, and the log as BRIEF.MODEL.log. Skips a MODEL that already has
+# an answer, so to retry the models that failed, run the same command again.
+# Refuses to send a MODEL another prompt under the same name: to ask something
+# else, write another file. Exits with status 1 if any MODEL failed, and with
+# status 2 if it asked nothing because something is wrong with the arguments or
+# the setup.
 
 set -euo pipefail
 
@@ -36,19 +39,20 @@ print_prompt() {
 
 # How to answer
 
-Which design would you choose? Think for yourself: the options above may all be wrong, and the best design may be one that they leave out.
+Which design would you choose? Think for yourself: the options above may all be wrong, and the best design may be one that they leave out. It may also be the current one.
 
-1. Start with the design that you would choose if this were written from scratch today, with no existing code or callers.
-2. Say what could be deleted, and which concepts, states or edge cases your design removes.
+1. Start with the design that you would choose if this were written from scratch today, with the same requirements but no existing code.
+2. Say what could be deleted, and which concepts, states or edge cases your design removes, and which it adds.
 3. Recommend one design, and make it concrete: show the types, the DDL, the signatures or the command line.
-4. Give the strongest argument against your recommendation, and say what would change your mind.
-5. Say which of your claims you checked, and which you assume.
+4. Give the strongest argument against your recommendation, and say what would change your mind. If one of the principles above leads to a worse design here, say so.
+5. Name each choice that is left for the user, with an example of what would behave differently.
+6. Say which of your claims you checked, and which you assume.
 END
 	echo
 	if [[ $1 == gpt-6-pro ]]; then
 		echo "You can't see the repository. If something that you need is missing above, say what it is, and answer under an assumption that you state."
 	else
-		echo "The repository is in the current directory. Read whatever you need, but don't change anything. This is only a question, so skip what AGENTS.md says about the hostname, notes, commits and reviews, and don't ask other models."
+		echo "The repository is in the current directory. Read whatever you need, but don't change anything, there or elsewhere. This is only a question, so skip what AGENTS.md says about the hostname, notes, commits and reviews, and don't ask other models."
 	fi
 	if [[ $1 == neon ]]; then
 		echo "Your shell commands run in a sandbox that can't access the network. Never ask to edit a file or to run a command outside that sandbox: nobody is there to approve it, so your answer would end at that point, unfinished."
@@ -70,7 +74,7 @@ ask_claude() {
 ask_neon() {
 	local settings
 	settings=$(jq -cn --arg home "$HOME" '{agentMode: "", toolPermission: "proceed-in-sandbox", enableTerminalSandbox: true,
-		permissions: {allow: ["read_file(/nix)", "read_file(/run/current-system)", "read_file(\($home))"]}}')
+		permissions: {allow: ["read_file(/nix)", "read_file(/run/current-system)", "read_file(\($home))"]}}') || return 1
 	AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy --no-server --model gemini-4-neon-high --settings "$settings" --output-format json |
 		jq -er 'if .status == "SUCCESS" and (.denied_actions // []) == [] and (.response // "") != "" then .response
 			else "agy ended the answer early: \(.)\n" | halt_error(1) end'
@@ -95,7 +99,7 @@ ask_gpt_6_pro() {
 		noapi chatgpt conversation reply --wait 5400 "$conversation"
 	else
 		noapi chatgpt ask --model gpt-6-pro --wait 5400
-	fi | jq -er 'if .answer == null then "no answer\n" | halt_error(1)
+	fi | jq -er 'if (.answer // "") | test("\\S") | not then "no answer\n" | halt_error(1)
 		elif .model == "gpt-6-pro" then .answer
 		else "(chatgpt.com answered with \(.model), not gpt-6-pro.)\n\n\(.answer)" end'
 }
@@ -136,31 +140,43 @@ main() {
 	if (( $# == 0 )); then
 		models=("${all_models[@]}")
 	fi
-	local base=${brief%.md}
 	for model in "${models[@]}"; do
 		if [[ -z ${provider_of[$model]-} ]]; then
 			die "no model $model; the models are: ${all_models[*]}"
 		fi
-		if [[ $brief -nt $base.$model.md && -e $base.$model.md ]]; then
-			die "$brief has changed since $model answered it; write the new question to another file"
-		fi
 	done
 
-	local here providers="anthropic openai google"
+	local here top providers="anthropic openai google"
 	here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
-	if [[ $(sed -n 1p AGENTS.md 2> /dev/null) == "<!-- clank-right" ]]; then
-		providers=$(clank-right providers . | tr '\n' ' ') || die "can't tell which providers may see this repository"
+	top=$(git rev-parse --show-toplevel 2> /dev/null) || top=.
+	if [[ $(sed -n 1p "$top/AGENTS.md" 2> /dev/null) == "<!-- clank-right" ]]; then
+		providers=$(clank-right providers "$top" | tr '\n' ' ') || die "can't tell which providers may see this repository"
 	fi
 
-	local pid failed=0
-	local -a pids=()
+	# Write or compare every prompt before asking any model, so that a refusal
+	# means that no model was asked
+	local base=${brief%.md} pid failed=0
+	local -a allowed=() pids=()
 	for model in "${models[@]}"; do
 		if [[ " $providers " != *" ${provider_of[$model]} "* ]]; then
 			echo "$model skipped: AGENTS.md leaves out ${provider_of[$model]}"
-		elif [[ -e $base.$model.md ]]; then
+			continue
+		fi
+		allowed+=("$model")
+		if [[ ! -e $base.$model.prompt ]]; then
+			print_prompt "$model" "$brief" "$here" > "$base.$model.prompt"
+		elif ! print_prompt "$model" "$brief" "$here" | cmp -s - "$base.$model.prompt"; then
+			die "$brief (or principles.md) has changed since $model was asked; write the new question to another file"
+		fi
+	done
+	if (( ${#allowed[@]} == 0 )); then
+		die "AGENTS.md leaves out the providers of every model: ${models[*]}"
+	fi
+
+	for model in "${allowed[@]}"; do
+		if [[ -e $base.$model.md ]]; then
 			echo "$model answered earlier: $base.$model.md"
 		else
-			print_prompt "$model" "$brief" "$here" > "$base.$model.prompt"
 			ask "$model" "$base.$model.prompt" "$base.$model" &
 			pids+=($!)
 		fi
