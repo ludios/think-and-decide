@@ -10,11 +10,11 @@ The user wants to choose between good designs. This skill makes the questions fe
 
 ## 1. Sort your questions
 
-For each question, use the first of these that fits:
+For each open question, use the first of these that fits:
 
-- **A fact:** look it up, measure it, or build a small prototype. Check again what you looked up earlier: other sessions change this repository and its dependencies while you work, so the bug may already be fixed, the feature added, or the commit pushed.
+- **A fact:** look it up, measure it, or build a small prototype. Check earlier facts again too, wherever they came from: other sessions change this repository and its dependencies while you work, so the bug may already be fixed, the feature added, or the commit pushed.
 - **Already settled** by the user's request, an earlier answer, AGENTS.md or ai-notes/: follow that.
-- **Only the user can answer or decide:** go straight to step 5. Don't decide it yourself, and don't ask the models. This covers what the program is for and what it must achieve, whether a feature should exist, names, wording, looks, what the user saw or uses, business rules, money, accounts, and permission to push, publish or touch production data.
+- **About the user's goals, knowledge, taste or permission:** go straight to step 5. Don't decide it yourself, and don't ask the models. This covers what the program is for and what it must achieve, whether a feature should exist, names, wording, looks, what the user saw or uses, business rules, money, accounts, and permission to push, publish or touch production data.
 - **Internal:** neither other code nor stored data will depend on the choice, and the program behaves the same either way. Use [principles.md](principles.md) to choose, and mention the choice in your final message.
 - **Design:** everything else, for example how an API, a CLI, a type or a table should look. Go through steps 2 to 5.
 
@@ -62,7 +62,7 @@ Decide yourself only if both of these are true:
 - For each other option, you can name what rules it out: a checked fact, a requirement or a principle. Liking your own option better doesn't rule out the others. If the choice settles what state exists, what a type means, what is stored or what the user will see, a principle alone can't rule out an option: that takes a checked fact or a requirement.
 - The choice doesn't remove anything that anyone uses.
 
-Then do it, if it is part of your task. Put the reason in the commit message, or in ai-notes/ if other sessions will need it. In your final message, list the choice under "Decided without asking", with the main alternative and why it lost.
+Then do it if it is part of your task; if it isn't, propose it in your final message. Put the reason in the commit message, or in ai-notes/ if other sessions will need it. In your final message, list the choice under "Decided without asking", with the main alternative and why it lost.
 
 If either condition isn't met, ask the user.
 
@@ -79,4 +79,4 @@ For a design question, also:
 - Show each option as a diff, a picture, a table, a signature or DDL, and say what will behave differently.
 - Say what you recommend, why, and the strongest argument against it. Never give a count of the models' votes.
 
-If the user answers with a question, answer it, and ask again only if there is still something to decide. If other sessions will need the user's answer, write it down in ai-notes/, with the reason if the user gave one.
+If the user answers with a question, answer it, and ask again only if there is still something to decide. If other sessions will need the user's answer, write it down in ai-notes/, with the user's reason. If the user didn't give one, write down the trade-off that you described in the question, and say that the description is yours.
