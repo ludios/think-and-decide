@@ -1,6 +1,6 @@
 # What the user's answers show
 
-principles.md comes from the user's request for this skill, and from reading the user's answers to AskUserQuestion in the transcripts from July to December 2026 (read on 2026-12-25). This note has the numbers and says how to get them again.
+principles.md comes from the user's request for this skill, and from reading the user's answers to AskUserQuestion in the transcripts from July to December 2026 (read on 2026-12-25). The principle about coherence comes from a message that the user sent later that day: "in general, do the right thing, do the best thing, don't let the code lose coherence", because "we don't want the code to become giant slop". This note has the numbers and says how to get them again.
 
 ## Numbers
 
