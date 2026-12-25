@@ -32,6 +32,7 @@ If you can now decide by the conditions in step 4, skip step 3.
 
 - the user's request, in the user's own words, and a concrete example of what it is for;
 - the current code and data model: the relevant excerpts, with their paths. GPT 6 Pro sees only the brief, so include everything that it needs. The others can read the repository;
+- how the rest of the program does the same job now, and where: a new design must either match those places or replace them;
 - what really can't change, and why;
 - what you measured or looked up;
 - the options so far, including the one from step 2, each described fairly. Don't say which one you prefer.
