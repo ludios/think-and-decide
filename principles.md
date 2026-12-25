@@ -2,7 +2,7 @@
 
 # What counts as a good design here
 
-In the user's words: "in general, do the right thing, do the best thing, don't let the code lose coherence." So a large change that removes a problem is welcome. A small change that a concept should be scrutinized: better with than without?
+In the user's words: "in general, do the right thing, do the best thing, don't let the code lose coherence." So a large change that removes a problem is welcome. A small change that adds a concept should be scrutinized: better with than without?
 
 ## Everything can change
 
