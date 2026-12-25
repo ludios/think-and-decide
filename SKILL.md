@@ -1,65 +1,70 @@
 ---
 name: think-and-decide
-description: How to settle a design question yourself, or make it worth the user's time, before calling AskUserQuestion. Find the design that your options leave out, ask five strong models, check what they say, decide what can be decided, and ask only what is left. Use before every AskUserQuestion about code, data models, schemas, APIs, CLIs or behavior, and whenever you are about to choose between several reasonable implementations.
+description: What to do before you ask the user a design question with AskUserQuestion. Check that the question is still open, find the simpler design that your options leave out, ask five strong models if other code or data will depend on the answer, and then settle the question or ask it well. Use when you are about to ask the user how something should be designed, or when you see several good designs for a data model, stored state, a type, an API, a CLI or a division into modules. Not for questions about permission, or about what the user saw or did.
 ---
 <!-- Model-output: Claude Opus 5.6 -->
 
 # Think and decide
 
-The user has answered about 1,750 questions from AskUserQuestion. Two times out of three, the answer was the option that the agent already recommended. Most of the other answers named something that the agent could have found: a simpler design, a feature to delete, a fix in the dependency, or a question that was too unclear to answer. So think first; then ask fewer and better questions.
+Do the thinking that you can do before you involve the user. The user still wants to choose between good designs, so this skill makes the questions fewer and better; it doesn't replace them.
 
-[principles.md](principles.md) says what the user counts as a good design. Read it now. The other models get it too.
+## 1. Sort your questions
 
-## 1. Check that there is a question
+For each open question, use the first of these that fits:
 
-- **Check the facts again.** Other sessions change this repository and its dependencies while you work. Often, the user's answer was that the thing had already been fixed, added or pushed.
-- **Look it up or measure it** if the source, the documentation, a command, a benchmark or a prototype can answer it.
-- **Leave out what is already settled** by AGENTS.md, by an earlier answer, or by an ordinary default.
-- **If the choice is small and easy to change later,** choose according to principles.md, and tell the user what you chose. Don't ask five models about it.
-- **If only the user can know the answer,** skip to "Ask the user". That covers their taste (names, wording, looks), what they saw or use, their business rules, their accounts and money, and permission to push, publish, or touch production data.
-
-Every other question goes through steps 2 to 4.
+- **A fact:** look it up, measure it, or build a small prototype. Check old facts again too: other sessions change this repository and its dependencies while you work, so the thing may already be fixed, added or pushed.
+- **Already settled** by the user's request, an earlier answer, AGENTS.md or ai-notes/: follow that.
+- **Only the user knows:** go to step 4 without asking the models. This covers what the program should do, whether a feature should exist, names, wording, looks, what the user saw or uses, business rules, money, accounts, and permission to push, publish or touch production data.
+- **Internal:** the options differ only inside one module, and they have the same interface, the same stored data and the same behavior. Choose by [principles.md](principles.md), and mention the choice in your final message.
+- **Design:** everything else, above all a choice that other code or stored data will depend on. Do steps 2 to 4.
 
 ## 2. Find the missing option
 
-Write down the design that you would choose if this were written from scratch today, by someone who knows everything you know now, with no existing code or callers. Then go through principles.md, and look for a design that makes the question disappear. If your options are all variations of the current code, you haven't found it yet.
+Read [principles.md](principles.md), which says what the user counts as a good design. Then write down the design that you would choose if this were written from scratch today, by someone who knows everything you know now, with the same requirements but no existing code. Look up how good projects solve the same problem.
+
+Look for a design that makes the question disappear: another data model, a missing abstraction, a fix in a dependency, or a deletion. If all your options are small variations of the current code, look again. The current design may still win; then say so.
 
 ## 3. Ask five models
 
-`ask-models`, beside this file, sends one brief to Fable 5.2, Opus 5.6, Neon, Astra 6.3 at its "Pro" effort, and GPT 6 Pro, all at once. It adds principles.md and the instructions for answering, so the brief has only what is specific to this question:
+`ask-models`, beside this file, sends one brief to Fable, Opus, Neon, Astra and GPT 6 Pro at once. They share the user's quotas with every other session, so write one brief for all the related design questions of a task. The script adds principles.md and the instructions for answering. The brief has the rest:
 
-- what the user is trying to do, with a concrete example;
+- the user's request, in the user's own words, and a concrete example of what it is for;
 - the current code and data model: the relevant excerpts, with their paths. GPT 6 Pro sees only the brief, so include everything that it needs. The others can read the repository;
 - what really can't change, and why;
 - what you measured or looked up;
 - the options so far, including the one from step 2, each described fairly. Don't say which one you prefer.
 
-The brief goes to Anthropic, Google and OpenAI. Leave out secrets, personal data, and people's names and email addresses.
+The brief goes to Anthropic, Google and OpenAI. Leave out secrets, personal data, people's names and email addresses, and code from any repository whose AGENTS.md leaves out one of those `providers`.
 
-Write the brief to a file in a new directory under /tmp, then run this from the repository's top directory, with `run_in_background`:
+Write the brief to a file in a new directory under /tmp, then run this in the repository, with `run_in_background`:
 
 	rejoin SKILL_DIR/ask-models /tmp/DIR/brief.md
 
-It saves each answer beside the brief, as `brief.MODEL.md`, and prints a line when it has one. Most models take minutes; GPT 6 Pro can take more than an hour. Meanwhile, do work that doesn't depend on the answer. If a model fails, run the same command again: it asks only the models whose answers are missing.
+It saves each answer beside the brief as `brief.MODEL.md`, as soon as it has one. Usually that takes less than 10 minutes, but GPT 6 Pro can take more than an hour. Meanwhile, do work that doesn't depend on the answer. If a model fails, read its log and run the same command once more, which asks only the models whose answers are missing. If it fails again, go on without it, and say so.
 
 Then judge the answers:
 
-- Check every claim that matters against the code. All of these models are sometimes confidently wrong.
+- Check every claim that matters against the code, the documentation or an experiment. All of these models are sometimes confidently wrong.
 - Weigh reasons, not votes. One reason that survives checking beats four models that agree.
-- If they disagree about something that matters, try to settle it with a measurement or a prototype. Otherwise, write a second brief that has the strongest argument for each side, without saying which model made it, and ask the models again (`ask-models BRIEF fable astra` asks only those two).
+- If they disagree about a fact, settle it with a measurement or a prototype. If that is impossible, ask the models that disagree one more time, with a new brief that has the strongest argument for each side: `ask-models BRIEF.md fable astra`. If they disagree about a trade-off, that is a question for the user.
+- Check again that nobody changed the code in question while you waited.
 
 ## 4. Decide, or ask the user
 
-**Decide yourself** if one design is now clearly better and it can still be changed later. Build it. In your final message, say what you decided, what the main alternative was, and why it lost. Put the reason where the next agent will look: in the commit message, or in ai-notes/.
+**Decide yourself** only if all of these are true:
 
-**Ask the user** if two or more good designs are left and the choice depends on what the user wants, if only the user can know the answer, or if the choice is hard to undo: the schema of a large production database, a format that others already read, or the deletion of something that is in use.
+- For each other option, you can name the checked fact, the requirement or the principle that rules it out. Liking your own option better doesn't rule out the others.
+- The choice doesn't settle what state exists, what a type means, what is stored, or what the user will see.
+- It doesn't remove something that anyone uses.
 
-When you ask:
+Then do it, if it is part of your task. In your final message, list it under "Decided without asking", with the main alternative and why it lost.
 
-1. Explain the problem in the chat before you call AskUserQuestion: what happens today, with a concrete example, and why that is a problem. Define every term that the user might not know, including every name that you or another model made up.
-2. Show the choice instead of describing it: a diff for wording, a picture or a mockup for looks, a table for numbers, a signature or DDL for an interface.
-3. Offer designs that really differ. Include the one from scratch, and deletion, if they are reasonable. Offer "not now" only if something else has to happen first.
-4. Say what you recommend and why, and where the models disagreed.
-5. Make the question understandable on its own, because the user may see only the dialog.
+**Otherwise, ask:**
 
-If the user answers with a question, answer it, then ask again.
+1. First explain the problem in the chat: what happens today, with a concrete example, and why that is a problem. Use ordinary words. Define every name that you or another model made up.
+2. Show each option as a diff, a picture, a table, a signature or DDL, and say what will behave differently.
+3. Offer designs that really differ. Include the one from scratch, and deletion, if they are reasonable. If you offer "later", say what has to happen first.
+4. Say what you recommend, why, and the strongest argument against it. Never give a count of the models' votes.
+5. Make the question understandable without the chat, because the user may see only the dialog.
+
+If the user answers with a question, answer it, and ask again only if there is still something to decide. Write down an answer that other sessions will need, with its reason, in ai-notes/.

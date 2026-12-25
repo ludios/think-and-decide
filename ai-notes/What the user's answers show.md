@@ -17,6 +17,20 @@ principles.md comes from the user's request for this skill, and from reading the
 - Looks and names are the user's: the user often rejected every suggested name and gave another.
 - Review fixes land as follow-up commits. Agents kept recommending to fold them into the earlier commit, and the user usually declined.
 
+## What the five models said about the first draft
+
+On 2026-12-25, `ask-models` asked the five models about this skill itself. What changed because of their answers:
+
+- The draft sent every question that wasn't small to five models. All five models objected, so step 1 now sorts the questions by kind.
+- The draft let the agent decide when one design was "clearly better". All five objected: every agent thinks that of its own design, and the user's general instructions ask for the choice between good designs, especially about state and types. So step 4 now lets the agent decide only when something checkable rules out the other options.
+- The draft's SKILL.md opened with the 67% above. That reads as permission to skip the question, so the numbers are only here.
+- The draft's example for removing an edge case was to insert a missing row with default values. All five pointed out that this can hide the difference between "unknown" and "default", which the pg-ddl skill tells agents to keep.
+- Four of the five wanted to drop the second round of questions. It stays, once, and only for a disagreement about a fact, because the user has asked for such a round before.
+
+Checked, and not so: Neon can't write to the working tree. In agy's sandbox with these settings, `touch` there fails with "Read-only file system".
+
+All five answered within 7 minutes. Afterwards, the weekly limits of OpenAI and Google showed the same percentage left as before (38% and 48%), so a consultation costs less than about 1% of either.
+
 ## How to read the answers again
 
 In `~/.claude/projects/**/*.jsonl`, a `tool_use` named `AskUserQuestion` has the questions, and the message with the matching `tool_result` has `toolUseResult.answers`, from question to answer. Sessions are copied between files, so count each `tool_use` id once. An answer that isn't one of the labels is free text. After a rejected call, the user's next message is often the real answer.
