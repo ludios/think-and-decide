@@ -2,7 +2,7 @@
 
 # What counts as a good design here
 
-These principles come from the user's instructions, and from how the user answered earlier design questions. Correct results and correct stored data come before all of them. Where two principles conflict, there is a trade-off for the user to decide.
+These principles come from the user's instructions, and from how the user answered earlier design questions. Correct results and correct stored data come before all of them. Where two principles conflict in a choice that other code or stored data will depend on, the trade-off is for the user to decide.
 
 In short: a large change that removes a problem is welcome. A small change that adds a concept usually isn't.
 
@@ -10,7 +10,7 @@ In short: a large change that removes a problem is welcome. A small change that 
 
 - **All code can change.** There is no penalty for changing more of it to get a simpler design. Agents change code quickly, so neither the size of a change nor the difficulty of the work is an argument against a design. Judge the code that is left afterwards. (This is about the design in question, not a license to rewrite unrelated code.)
 - **That includes dependencies.** The user maintains forks of many of them. Fix a problem where it is caused, even if that is in a dependency, instead of working around it here.
-- **Find out who depends on the old behavior.** Look for the callers, the stored data and the published versions. The user usually controls all of them and can upgrade them together; then change them together, and don't keep old names, wrappers or decoders.
+- **Find out who depends on the old behavior.** Look for the callers, the stored data and the published versions. Usually, the user controls all of them and can upgrade them together. If so, change them together, and don't keep old names, wrappers or decoders.
 - **Data in production is the exception.** Changing a large database costs hours and carries risk, and the user runs each migration by hand. Say what a migration locks and rewrites, and how long it could take. Files that are already written, and formats that others already read, are hard to change too. Small tables, and tables that aren't in production yet, can change freely.
 - **In a fork that still follows its upstream,** each changed line can conflict in every later merge, so there a small difference is worth something.
 

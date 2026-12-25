@@ -2,7 +2,7 @@
 
 # think-and-decide
 
-A Claude Code skill for agents that are about to ask the user a design question. The agent checks that the question is real, looks for the design that its options leave out, asks five models, decides what it can, and asks the user only about the rest.
+A Claude Code skill for agents that are about to ask the user a design question. The agent sorts its questions, looks for the design that its options leave out, asks five models if other code or data will depend on the choice, decides if evidence rules out the other options, and otherwise asks the user.
 
 - `SKILL.md` is the process.
 - `principles.md` is what the user counts as a good design. The five models get it too.
