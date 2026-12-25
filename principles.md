@@ -6,20 +6,20 @@ In the user's words: "in general, do the right thing, do the best thing, don't l
 
 ## Everything can change
 
-- **All code can change.** There is no penalty for changing more of it to get a simpler design. Agents change code quickly, so neither the size of a change nor the difficulty of the work is an argument against a design. Judge the code that is left afterwards. (This is about the design in question, not a license to rewrite unrelated code.)
+- **All code can change.** Agents change code quickly, so neither the size of a change nor the difficulty of the work is an argument against a design. Judge the code that is left afterwards. (This is about the design in question, not a license to rewrite unrelated code.)
 - **That includes dependencies.** The user maintains forks of many of them. Fix a problem where it is caused, even if that is in a dependency, instead of working around it here.
 - **Find out who depends on the old behavior.** Look for the callers, the stored data and the published versions. Usually, the user controls all of them and can upgrade them together. If so, change them together, and don't keep old names, wrappers or decoders.
 - **Data in production is the exception.** Changing a large database costs hours and carries risk, and the user runs each migration by hand. Say what a migration locks and rewrites, and how long it could take. Files that are already written, and formats that others already read, are hard to change too. Small tables, and tables that aren't in production yet, can change freely.
-- **In a fork that still follows its upstream,** each changed line can conflict in every later merge, so there a small difference is worth something.
+- **In a fork that still follows its upstream,** each changed line can conflict in every later merge, so a smaller diff from upstream is worth something.
 
 ## Fewer concepts
 
 - **Count what a reader must keep in mind:** concepts, states, options, special cases, and rules about what must be called when. Count it over the whole solution, including what the callers must know.
-- **Change the data model until the edge case can't happen.** For example, one enum with the variants Pending, Running, Succeeded and Failed(error) can't be running and failed at once, but two booleans and an optional error can. Don't remove an edge case by hiding a difference that matters: a missing value that means "never measured" isn't 0.
+- **Change the data model until the edge case can't happen.** For example, a job whose status is one enum with the variants Pending, Running, Succeeded and Failed(error) can't be running and failed at once, but a job with two booleans and an optional error can. Don't remove an edge case by hiding a difference that matters: a missing value that means "never measured" isn't 0.
 - **Consider deletion.** Ask whether the feature, option, column, cache or fallback that raises the question should exist at all.
 - **Store each fact once,** on the thing that it describes, and derive the rest.
-- **Prefer one rule for every case** to a table of special cases, unless the cases really differ.
-- **Keep the code coherent, so that it doesn't become giant slop.** Code becomes slop through many changes that each look reasonable alone, when nobody fits them into the whole. So judge the whole program as it will be after the change: someone who has read one part should be able to predict how the others work. Don't leave two ways to do the same job: follow the pattern that the code has now, or, if another principle favors a new one, convert every place that does that job. Where the old pattern has to stay, because of production data or a fork's upstream, follow it.
+- **Prefer one rule that covers every case** to a table of special cases, unless the cases really differ.
+- **Keep the code coherent.** Many changes that each look reasonable alone can add up to giant slop, so judge the whole program as it will be after the change: someone who has read one part should be able to predict how the others work. Don't leave two ways to do the same job: follow the pattern that the code has now, or, if another principle favors a new one, convert every place that does that job. Where the old pattern has to stay, because of production data or a fork's upstream, follow it.
 - **Look for a missing abstraction.** If the same values travel together, the same condition is tested in several places, or a set of flags is really a state machine, then a struct, an enum, a table or a layer may make the question disappear. Look for the opposite too: a layer that only passes calls through can go.
 
 ## Explicit, not guessed
@@ -30,11 +30,11 @@ In the user's words: "in general, do the right thing, do the best thing, don't l
 
 ## The whole solution, and nothing for imaginary cases
 
-- **Prefer the real fix to a workaround,** even if it is much bigger.
-- **Fail loudly, but don't build a recovery that nobody needs.** An assert or an error that states an invariant is welcome. A watchdog, a fallback, a second retry path or a preflight check needs a failure that has happened or that clearly will. Lost data, lost money, a security hole, and a wrong result that nobody would notice are reason enough.
+- **Fix the cause,** even if a workaround would be much smaller.
+- **Fail loudly, but don't add recovery code that nobody needs.** An assert or an error that states an invariant is welcome. Add a watchdog, a fallback, a second retry path or a preflight check only against a failure that has happened or clearly will, or against one that would lose data or money, open a security hole, or give a wrong result that nobody would notice.
 - **Let data decide.** Prefer a measurement, a count of the existing rows or a prototype to an argument.
 
 ## Readable by humans and agents
 
-- **Humans must be able to make sense of the code.** Prefer the version that is easier to read from top to bottom, with names that say what things are.
-- **An agent with a context of 400K tokens must be able to work on it.** Think of a typical later change, and count what must be read to make it safely. Split the code where the interface between the parts is small, not to reach a number of lines.
+- **Prefer the version that is easier to read from top to bottom,** with names that say what things are.
+- **An agent with a context window of 400K tokens must be able to work on the code.** Think of a typical later change, and count what must be read to make it safely. Split the code where the interface between the parts is small, not to reach a number of lines.
