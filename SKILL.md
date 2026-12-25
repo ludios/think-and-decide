@@ -1,6 +1,6 @@
 ---
 name: think-and-decide
-description: What to do before you ask the user a design question with AskUserQuestion. Use when you are about to ask the user how something should be designed, or when you see several good designs for a data model, stored state, a type, an API, a CLI or a division into modules. Not for questions about permission, or about what the user saw or did.
+description: What to do before you ask the user a design question with AskUserQuestion. Use when you are about to ask the user how something should be designed, or when you see several good designs for a data model, stored state, a type, an API, a CLI or a division into modules. Also use when the user tells you to ask other models about a design. Not for questions about permission, or about what the user saw or did.
 ---
 <!-- Model-output: Claude Opus 5.6 -->
 
